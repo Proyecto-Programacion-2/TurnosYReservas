@@ -1,0 +1,33 @@
+# Perfil `test`: misma instancia PostgreSQL local que CatalogAndSync, base separada.
+# La base la crea docker/init/03-test-database.sh en el volumen nuevo, o a mano
+# una vez sobre un volumen existente. Credenciales heredan de application.yaml/.env;
+# aca solo cambia la URL y se desactivan integraciones externas.
+spring:
+  datasource:
+    url: ${TEST_DB_URL:jdbc:postgresql://localhost:5432/turnosyreservas_test}
+  # Ningun test abre conexion a Kafka: el listener se apaga y la logica se prueba
+  # con dobles propios (sin emular a la catedra).
+  kafka:
+    bootstrap-servers: localhost:1
+    listener:
+      auto-startup: false
+
+# Valores placeholder para que los beans/config de catedra se construyan sin hacer
+# requests ni abrir conexiones reales. No se emula a la catedra.
+catedra:
+  base-url: http://localhost:1
+  jwt: test-token
+  connect-timeout: 100ms
+  read-timeout: 100ms
+
+integration:
+  kafka-bootstrap-servers: localhost:1
+  kafka-consumer-group-id: test-group
+  kafka-appointment-actions-topic: alumnos.turnos.acciones.test
+  kafka-appointment-phone-topic: catedra.turnos.telefono.test
+
+security:
+  jwt:
+    user:
+      secret: test-secret-test-secret-test-secret-32
+      ttl: 7d

@@ -1,3 +1,61 @@
 spring:
   application:
     name: turnosyreservas
+  # El .env real vive en esta carpeta y esta gitignored. Se importa como properties:
+  # admite KEY=VALUE, comentarios con # y lineas en blanco (sin `export`).
+  config:
+    import: optional:file:.env[.properties]
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/catalogandsync}
+    username: ${TURNOS_DB_USER}
+    password: ${TURNOS_DB_PASSWORD}
+  flyway:
+    enabled: true
+    schemas: turnos
+    default-schema: turnos
+    # El esquema lo crea el bootstrap/rol admin (dueno: turnos_app); Flyway solo crea tablas.
+    create-schemas: false
+    table: schema_version
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate.default_schema: turnos
+  # Ningun listener Kafka se levanta hasta que exista el consumidor real.
+  kafka:
+    listener:
+      auto-startup: ${SYNC_KAFKA_ENABLED:false}
+    bootstrap-servers: ${CATEDRA_KAFKA_BOOTSTRAP_SERVERS:localhost:1}
+
+# Cliente REST de la catedra. El JWT es tecnico y dura un ano;
+# se toma del .env y no se loguea.
+catedra:
+  base-url: ${CATEDRA_API_BASE_URL:http://localhost:1}
+  jwt: ${CATEDRA_JWT:}
+  connect-timeout: 2s
+  read-timeout: 30s
+
+# Bloque `integration` de la cuenta tecnica (IR §5.1). Se bindea el subconjunto
+# que usa este backend. Hosts/topics/credenciales salen por variable de entorno.
+integration:
+  kafka-bootstrap-servers: ${CATEDRA_KAFKA_BOOTSTRAP_SERVERS:localhost:1}
+  kafka-consumer-group-id: ${CATEDRA_KAFKA_CONSUMER_GROUP_ID:turnosyreservas-local}
+  kafka-appointment-actions-topic: ${CATEDRA_KAFKA_APPOINTMENT_ACTIONS_TOPIC:alumnos.turnos.acciones.local}
+  kafka-appointment-phone-topic: ${CATEDRA_KAFKA_APPOINTMENT_PHONE_TOPIC:catedra.turnos.telefono.local}
+
+# Seguridad JWT de usuario KMP. El secreto es HS256 y vive en .env.
+security:
+  jwt:
+    user:
+      secret: ${JWT_KMPUSER_SECRET:change-me-in-env-change-me-in-env-change-me}
+      ttl: ${JWT_KMPUSER_TTL:7d}
+
+logging:
+  level:
+    root: INFO
+    com.programacion2.turnosyreservas: INFO
+    org.springframework.web: INFO
+    org.hibernate.SQL: DEBUG
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
