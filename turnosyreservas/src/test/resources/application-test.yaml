@@ -20,7 +20,12 @@ catedra:
   connect-timeout: 100ms
   read-timeout: 100ms
 
+app:
+  kafka:
+    enabled: false
+
 integration:
+  group-id: test-group
   kafka-bootstrap-servers: localhost:1
   kafka-consumer-group-id: test-group
   kafka-appointment-actions-topic: alumnos.turnos.acciones.test
@@ -31,3 +36,13 @@ security:
     user:
       secret: test-secret-test-secret-test-secret-32
       ttl: 7d
+    internal:
+      secret: test-internal-secret-test-internal-32
+      ttl: 7d
+      issuer: turnosyreservas
+      audience: catalogandsync
+
+catalog:
+  base-url: http://localhost:1
+  connect-timeout: 100ms
+  read-timeout: 100ms

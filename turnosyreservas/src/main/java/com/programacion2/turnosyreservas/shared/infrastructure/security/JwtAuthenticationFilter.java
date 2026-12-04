@@ -1,5 +1,7 @@
 package com.programacion2.turnosyreservas.shared.infrastructure.security;
 
+import com.programacion2.turnosyreservas.identity.domain.model.AppUser;
+import com.programacion2.turnosyreservas.identity.domain.ports.out.AppUserRepositoryPort;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -23,9 +25,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private static final String BEARER_PREFIX = "Bearer ";
 
     private final JwtTokenParser jwtTokenParser;
+    private final AppUserRepositoryPort userRepository;
 
-    public JwtAuthenticationFilter(JwtTokenParser jwtTokenParser) {
+    public JwtAuthenticationFilter(JwtTokenParser jwtTokenParser, AppUserRepositoryPort userRepository) {
         this.jwtTokenParser = jwtTokenParser;
+        this.userRepository = userRepository;
     }
 
     @Override
@@ -37,12 +41,19 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             try {
                 String subject = jwtTokenParser.parseSubject(token);
                 if (subject != null && !subject.isBlank() && SecurityContextHolder.getContext().getAuthentication() == null) {
-                    UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
-                            subject,
-                            null,
-                            List.of(new SimpleGrantedAuthority("ROLE_USER"))
-                    );
-                    SecurityContextHolder.getContext().setAuthentication(authentication);
+                    userRepository.findByLogin(subject)
+                            .filter(AppUser::activated)
+                            .ifPresent(user -> {
+                                List<SimpleGrantedAuthority> authorities = user.authorities().stream()
+                                        .map(SimpleGrantedAuthority::new)
+                                        .toList();
+                                UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
+                                        user.login(),
+                                        null,
+                                        authorities
+                                );
+                                SecurityContextHolder.getContext().setAuthentication(authentication);
+                            });
                 }
             } catch (RuntimeException ex) {
                 log.debug("Invalid JWT token: {}", ex.getClass().getSimpleName());

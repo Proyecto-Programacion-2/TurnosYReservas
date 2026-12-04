@@ -22,7 +22,7 @@ spring:
       ddl-auto: validate
     properties:
       hibernate.default_schema: turnos
-  # Ningun listener Kafka se levanta hasta que exista el consumidor real.
+  # Listener Kafka de acciones de catedra. Desactivado por defecto para no tocar broker real.
   kafka:
     listener:
       auto-startup: ${SYNC_KAFKA_ENABLED:false}
@@ -38,18 +38,35 @@ catedra:
 
 # Bloque `integration` de la cuenta tecnica (IR §5.1). Se bindea el subconjunto
 # que usa este backend. Hosts/topics/credenciales salen por variable de entorno.
+app:
+  kafka:
+    enabled: ${APPOINTMENT_KAFKA_ENABLED:false}
+
 integration:
+  group-id: ${CATEDRA_GROUP_ID:local}
   kafka-bootstrap-servers: ${CATEDRA_KAFKA_BOOTSTRAP_SERVERS:localhost:1}
   kafka-consumer-group-id: ${CATEDRA_KAFKA_CONSUMER_GROUP_ID:turnosyreservas-local}
   kafka-appointment-actions-topic: ${CATEDRA_KAFKA_APPOINTMENT_ACTIONS_TOPIC:alumnos.turnos.acciones.local}
   kafka-appointment-phone-topic: ${CATEDRA_KAFKA_APPOINTMENT_PHONE_TOPIC:catedra.turnos.telefono.local}
 
 # Seguridad JWT de usuario KMP. El secreto es HS256 y vive en .env.
+# JWT interno para comunicacion TurnosYReservas <-> CatalogAndSync (mismo secreto en ambos .env).
 security:
   jwt:
     user:
       secret: ${JWT_KMPUSER_SECRET:change-me-in-env-change-me-in-env-change-me}
       ttl: ${JWT_KMPUSER_TTL:7d}
+    internal:
+      secret: ${INTERNAL_SERVICE_JWT_SECRET:change-me-internal-secret-change-me-internal}
+      ttl: ${INTERNAL_SERVICE_JWT_TTL:7d}
+      issuer: turnosyreservas
+      audience: catalogandsync
+
+# Contrato interno hacia CatalogAndSync (proxy/agenda). Sin stub de catedra; este es servicio propio.
+catalog:
+  base-url: ${CATALOG_SERVICE_BASE_URL:http://localhost:8081}
+  connect-timeout: 2s
+  read-timeout: 10s
 
 logging:
   level:
